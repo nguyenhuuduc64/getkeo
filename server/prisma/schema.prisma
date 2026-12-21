@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String         @id @default(uuid())
+  email          String         @unique
+  name           String
+  passwordHash   String
+  createdAt      DateTime       @default(now())
+  memberships    GroupMember[]
+  availabilities Availability[]
+  messages       Message[]
+}
+
+model Group {
+  id             String         @id @default(uuid())
+  groupId        String         @unique
+  name           String
+  ownerId        String
+  createdAt      DateTime       @default(now())
+  members        GroupMember[]
+  availabilities Availability[]
+  messages       Message[]
+}
+
+model GroupMember {
+  groupId  String
+  userId   String
+  joinedAt DateTime @default(now())
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model Availability {
+  groupId   String
+  userId    String
+  userName  String
+  timeSlots Json
+  updatedAt DateTime @updatedAt
+  group     Group    @relation(fields: [groupId], references: [groupId], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  messageId  String   @unique @default(uuid())
+  groupId    String
+  senderId   String
+  senderName String
+  content    String
+  createdAt  DateTime @default(now())
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender     User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+}
