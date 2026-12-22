@@ -5,7 +5,8 @@ export async function apiRequest(path, options = {}) {
     const headers = new Headers(options.headers || {});
     const token = sessionStorage.getItem('lenkeo_token');
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    if (options.body && !headers.has('Content-Type')) {
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    if (options.body && !isFormData && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
     }
 
@@ -32,6 +33,22 @@ export const createGroup = (name) => apiRequest('/groups', {
 export const joinGroup = (groupId) => apiRequest(`/groups/${encodeURIComponent(groupId)}/join`, {
     method: 'POST',
 });
+export const updateGroupBackground = (groupId, image) => {
+    const body = new FormData();
+    body.append('background', image);
+    return apiRequest(`/groups/${encodeURIComponent(groupId)}/background`, {
+        method: 'PUT',
+        body,
+    });
+};
+export const removeGroupBackground = (groupId) => apiRequest(
+    `/groups/${encodeURIComponent(groupId)}/background`,
+    { method: 'DELETE' },
+);
+export function getPublicAssetUrl(assetPath) {
+    const apiOrigin = new URL(API_URL, window.location.origin).origin;
+    return new URL(assetPath, apiOrigin).toString();
+}
 export const getGroupMembers = (groupId) => apiRequest(`/groups/${encodeURIComponent(groupId)}/members`);
 export const setAvailability = (groupId, userName, timeSlots) => apiRequest(
     `/groups/${encodeURIComponent(groupId)}/availability`,
@@ -64,5 +81,21 @@ export function connectGroupSocket(groupId) {
             if (result?.error) console.error('Không thể tham gia kênh realtime:', result.error);
         });
     });
+    return socket;
+}
+
+export function connectGroupsSocket(groupIds, onBackgroundUpdated) {
+    const socket = io(SOCKET_URL, {
+        auth: { token: sessionStorage.getItem('lenkeo_token') },
+        transports: ['websocket'],
+    });
+    socket.on('connect', () => {
+        groupIds.forEach((groupId) => {
+            socket.emit('group:join', groupId, (result) => {
+                if (result?.error) console.error('Không thể tham gia kênh realtime:', result.error);
+            });
+        });
+    });
+    socket.on('background:updated', onBackgroundUpdated);
     return socket;
 }

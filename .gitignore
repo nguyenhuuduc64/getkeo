@@ -1,6 +1,7 @@
 node_modules/
 client/dist/
 server/.env
+server/uploads/
 client/.env
 client/.env.local
 client/.env.*.local

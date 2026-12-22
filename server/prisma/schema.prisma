@@ -23,6 +23,7 @@ model Group {
   groupId        String         @unique
   name           String
   ownerId        String
+  backgroundImage String?
   createdAt      DateTime       @default(now())
   members        GroupMember[]
   availabilities Availability[]

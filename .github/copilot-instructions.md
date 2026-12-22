@@ -8,6 +8,8 @@ When the user asks which skill to use, recommend one or two matching slash comma
 | --- | --- |
 | UI/UX direction, accessibility, responsive behavior, or interface review | `/ui-ux-pro-max` |
 | Implement or style React UI components, Tailwind layouts, or themes | `/ui-styling` |
+| Create, update, or standardize accessible modal forms | `/form` |
+| Create or redesign image-led cards and responsive card grids | `/card` |
 | Define design tokens, CSS variables, or component specifications | `/design-system` |
 | Broad design request spanning brand, logo, icons, slides, or social assets | `/design` |
 | Brand identity, voice, guidelines, or consistency | `/brand` |

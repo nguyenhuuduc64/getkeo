@@ -1,8 +1,17 @@
 // src/components/AvailabilityModal.jsx
-import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { CalendarPlus, Clock, Plus, Trash2, Check, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Clock, Plus, Trash2, Check } from 'lucide-react';
 import { formatDateTimeVN } from '../utils/dateUtils';
+import ModalDialog from './ModalDialog';
+
+function getLocalDateTime(hoursFromNow) {
+    const date = new Date();
+    date.setMinutes(0, 0, 0);
+    date.setHours(date.getHours() + hoursFromNow);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+}
 
 export default function AvailabilityModal({
     isOpen,
@@ -13,15 +22,15 @@ export default function AvailabilityModal({
     onSaveAllSlots,
     saving = false,
 }) {
-    const [newSlotStart, setNewSlotStart] = useState("2026-10-18T09:00");
-    const [newSlotEnd, setNewSlotEnd] = useState("2026-10-18T11:00");
+    const [newSlotStart, setNewSlotStart] = useState(() => getLocalDateTime(1));
+    const [newSlotEnd, setNewSlotEnd] = useState(() => getLocalDateTime(3));
     const [formError, setFormError] = useState("");
-
-    if (!isOpen) return null;
+    const startInputRef = useRef(null);
 
     function handleAdd(e) {
         e.preventDefault();
         setFormError("");
+        if (saving) return;
 
         if (!newSlotStart || !newSlotEnd) {
             setFormError("Vui lòng chọn thời gian bắt đầu và kết thúc.");
@@ -49,72 +58,65 @@ export default function AvailabilityModal({
         onAddSlot({ startTime: newSlotStart, endTime: newSlotEnd });
     }
 
-    return createPortal(
-        <div 
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
-            onClick={onClose}
+    return (
+        <ModalDialog
+            isOpen={isOpen}
+            onClose={onClose}
+            closeDisabled={saving}
+            title="Đặt khung giờ rảnh"
+            titleId="availability-title"
+            initialFocusRef={startInputRef}
+            className="max-w-2xl"
         >
-            <div 
-                className="bg-white rounded-sm shadow-2xl border border-slate-200 max-w-lg w-full p-6 flex flex-col gap-4 overflow-hidden"
-                onClick={(e) => e.stopPropagation()}
-            >
-                {/* Modal Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <h3 className="text-base font-bold text-slate-900">
-                        Đặt khung giờ rảnh của bạn
-                    </h3>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="p-1 rounded-sm text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                        title="Đóng"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
-
+            <div aria-busy={saving} className="flex flex-col gap-5">
                 {/* Modal Body */}
-                <div className="flex flex-col gap-3.5 text-sm">
-                    <p className="text-slate-500 text-xs leading-relaxed">
-                        Thêm các khoảng thời gian bạn có thể rảnh. Biểu đồ sẽ tự động so khớp để tìm ra các mốc giờ cả nhóm cùng rảnh.
-                    </p>
-
+                <div className="flex flex-col gap-4 text-sm">
                     {/* Form thêm khung giờ */}
-                    <form onSubmit={handleAdd} className="bg-slate-50 border border-dashed border-slate-300 rounded-sm p-3.5 flex flex-col gap-3">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-semibold text-slate-700">Giờ bắt đầu:</label>
+                    <form onSubmit={handleAdd} className="flex flex-col gap-4 border border-slate-200 bg-slate-50 p-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div className="flex flex-col gap-2">
+                                <label htmlFor="availability-start" className="text-sm font-medium text-slate-700">Giờ bắt đầu</label>
                                 <input
+                                    ref={startInputRef}
+                                    id="availability-start"
                                     type="datetime-local"
                                     value={newSlotStart}
                                     onChange={(e) => setNewSlotStart(e.target.value)}
-                                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
+                                    aria-invalid={Boolean(formError)}
+                                    aria-describedby={formError ? 'availability-error' : undefined}
+                                    disabled={saving}
+                                    className="min-h-11 w-full rounded-sm border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-100"
                                     required
                                 />
                             </div>
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-semibold text-slate-700">Giờ kết thúc:</label>
+                            <div className="flex flex-col gap-2">
+                                <label htmlFor="availability-end" className="text-sm font-medium text-slate-700">Giờ kết thúc</label>
                                 <input
+                                    id="availability-end"
                                     type="datetime-local"
                                     value={newSlotEnd}
                                     onChange={(e) => setNewSlotEnd(e.target.value)}
-                                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand"
+                                    aria-invalid={Boolean(formError)}
+                                    aria-describedby={formError ? 'availability-error' : undefined}
+                                    disabled={saving}
+                                    className="min-h-11 w-full rounded-sm border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-100"
                                     required
                                 />
                             </div>
                         </div>
 
                         {formError && (
-                            <div className="text-xs text-rose-600 font-medium">
+                            <div id="availability-error" role="alert" className="text-sm font-medium text-rose-700">
                                 {formError}
                             </div>
                         )}
 
                         <button
                             type="submit"
-                            className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brand bg-brand-light hover:bg-brand hover:text-white border border-brand/30 rounded-sm transition-colors cursor-pointer shadow-2xs"
+                            disabled={saving}
+                            className="inline-flex min-h-11 self-start items-center gap-2 rounded-sm border border-brand/20 bg-brand-light px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="h-4 w-4" aria-hidden="true" />
                             <span>Thêm khung giờ này</span>
                         </button>
                     </form>
@@ -122,18 +124,18 @@ export default function AvailabilityModal({
                     {/* Danh sách các khung giờ đã chọn */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-slate-800">
+                            <span className="text-sm font-semibold text-slate-800">
                                 Khung giờ đã chọn ({mySlots.length}):
                             </span>
                         </div>
 
                         {mySlots.length === 0 ? (
-                            <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-sm border border-slate-200 text-xs text-slate-400">
-                                <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+                                <Clock className="h-5 w-5 shrink-0 text-brand" />
                                 <span>Bạn chưa thêm khung giờ rảnh nào. Hãy chọn giờ ở trên và bấm "Thêm khung giờ này".</span>
                             </div>
                         ) : (
-                            <div className="flex flex-col gap-2 max-h-48 overflow-y-auto pr-1">
+                            <div className="flex max-h-52 flex-col gap-2 overflow-y-auto pr-1">
                                 {mySlots.map((slot, idx) => {
                                     const s = formatDateTimeVN(slot.startTime);
                                     const e = formatDateTimeVN(slot.endTime);
@@ -144,19 +146,21 @@ export default function AvailabilityModal({
                                     return (
                                         <div 
                                             key={idx} 
-                                            className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-sm text-xs transition-colors"
+                                            className="flex items-center justify-between gap-3 border border-slate-200 bg-white px-4 py-3 text-sm"
                                         >
-                                            <div className="flex items-center gap-2 font-medium text-slate-700">
-                                                <Clock className="w-3.5 h-3.5 text-brand shrink-0" />
+                                            <div className="flex min-w-0 items-center gap-3 font-medium text-slate-700">
+                                                <Clock className="h-4 w-4 shrink-0 text-brand" />
                                                 <span>{label}</span>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => onRemoveSlot(idx)}
-                                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-sm transition-colors cursor-pointer"
+                                                disabled={saving}
+                                                aria-label="Xóa khung giờ này"
+                                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
                                                 title="Xóa khung giờ này"
                                             >
-                                                <Trash2 className="w-3.5 h-3.5" />
+                                                <Trash2 className="h-4 w-4" />
                                             </button>
                                         </div>
                                     );
@@ -167,12 +171,12 @@ export default function AvailabilityModal({
                 </div>
 
                 {/* Modal Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={saving}
-                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 rounded-sm transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center rounded-sm border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         Hủy
                     </button>
@@ -180,14 +184,13 @@ export default function AvailabilityModal({
                         type="button"
                         onClick={onSaveAllSlots}
                         disabled={saving}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-sm shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="h-4 w-4" aria-hidden="true" />
                         <span>{saving ? "Đang lưu..." : `Lưu tất cả (${mySlots.length} khung giờ)`}</span>
                     </button>
-                </div>
+                </footer>
             </div>
-        </div>,
-        document.body
+        </ModalDialog>
     );
 }

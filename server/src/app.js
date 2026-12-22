@@ -1,5 +1,6 @@
 const cors = require('cors');
 const express = require('express');
+const path = require('node:path');
 const config = require('./config/env');
 const errorHandler = require('./middleware/errorHandler');
 const createAuthRouter = require('./routes/auth.routes');
@@ -12,6 +13,11 @@ function createApp(prisma, io) {
         origin: config.clientOrigins,
         credentials: true,
         allowedHeaders: ['Content-Type', 'Authorization'],
+    }));
+    app.use('/uploads/group-backgrounds', express.static(path.resolve(__dirname, '../uploads/group-backgrounds'), {
+        fallthrough: false,
+        immutable: true,
+        maxAge: '1y',
     }));
     app.use(express.json({ limit: '1mb' }));
     app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
