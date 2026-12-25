@@ -8,7 +8,6 @@ import {
     Copy,
     Check,
     MessageSquare,
-    Users,
     Maximize2,
     Minimize2
 } from 'lucide-react';
@@ -233,18 +232,6 @@ export default function ScheduleOverlapChart({
                 </div>
 
                 <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                    {/* Legend ẩn trên mobile nhỏ để gọn gàng */}
-                    <div className="hidden items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600 sm:flex">
-                        <div className="flex items-center gap-1">
-                            <span className="w-2 h-2 rounded-full bg-sky-700"></span>
-                            <span className="font-medium text-slate-700">Cả nhóm rảnh</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                            <span className="w-2 h-2 rounded-full bg-brand"></span>
-                            <span className="font-medium text-slate-700">Lịch thành viên</span>
-                        </div>
-                    </div>
-
                     <button
                         type="button"
                         onClick={onCalculateOverlap}
@@ -252,7 +239,6 @@ export default function ScheduleOverlapChart({
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-light px-2.5 text-[11px] font-semibold text-brand transition-colors hover:bg-[#dcece7] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10 sm:px-3 sm:text-xs"
                         title="Tính toán lại khung giờ trùng trên máy chủ"
                     >
-                        <Clock className="h-3.5 w-3.5" />
                         <span className="hidden sm:inline">{calculatingOverlap ? "Đang tìm..." : "Tìm giờ chung"}</span>
                         <span className="sm:hidden">{calculatingOverlap ? "Đang tìm..." : "Tìm giờ"}</span>
                     </button>
@@ -320,7 +306,6 @@ export default function ScheduleOverlapChart({
                     <div className="sticky top-0 z-20 flex h-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                         <div className="flex w-28 min-w-[110px] items-center justify-between border-r border-slate-200 bg-slate-50 px-2 text-[10px] uppercase tracking-wider text-slate-500 sm:w-48 sm:min-w-[190px] sm:px-3">
                             <span>Thành viên</span>
-                            <Users className="w-3 h-3 text-slate-400" />
                         </div>
                         <div className="flex-1 relative h-full">
                             {hourMarks.map((h) => {
@@ -339,9 +324,8 @@ export default function ScheduleOverlapChart({
                     </div>
 
                     {/* Hàng 1: Khung giờ cả nhóm cùng rảnh (GIAO NHAU) */}
-                    <div className="relative flex min-h-[38px] items-stretch border-b-2 border-sky-200 bg-sky-50/60 sm:min-h-[46px]">
+                    <div className="schedule-overlap-row relative flex min-h-[38px] items-stretch border-b-2 border-sky-200 bg-sky-50/60 sm:min-h-[46px]">
                         <div className="z-10 flex w-28 min-w-[110px] items-center gap-1 border-r border-slate-200 bg-inherit px-2 py-1.5 text-[11px] font-bold text-sky-900 sm:w-48 sm:min-w-[190px] sm:gap-1.5 sm:px-3 sm:text-xs">
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sky-700 sm:h-4 sm:w-4" />
                             <span className="truncate">Cả nhóm rảnh</span>
                         </div>
                         <div className="flex-1 relative min-h-[46px]">
@@ -390,7 +374,7 @@ export default function ScheduleOverlapChart({
                                     );
                                 })
                             ) : (
-                                <div className="absolute inset-0 flex items-center pl-4 text-xs text-slate-400 italic">
+                                <div className="schedule-overlap-hint absolute inset-0 flex items-center pl-4 text-xs text-slate-400 italic">
                                     {membersWithSlots.length < 2
                                         ? "Cần ít nhất 2 thành viên đăng ký lịch rảnh"
                                         : "Không có khung giờ nào cả nhóm cùng rảnh ngày này"}
@@ -409,7 +393,7 @@ export default function ScheduleOverlapChart({
                         return (
                             <div
                                 key={m.userId}
-                                className={`flex border-b border-slate-100 min-h-[46px] items-stretch relative ${isMe ? 'bg-brand-light/30' : 'hover:bg-slate-50/50'
+                                className={`schedule-member-row flex border-b border-slate-100 min-h-[46px] items-stretch relative ${isMe ? 'schedule-current-user-row bg-brand-light/30' : 'hover:bg-slate-50/50'
                                     }`}
                             >
                                 <div className="w-28 sm:w-48 min-w-[110px] sm:min-w-[190px] px-2 sm:px-3 py-1.5 border-r border-slate-200 flex items-center gap-1.5 sm:gap-2 text-xs font-semibold text-slate-800 z-10 bg-inherit overflow-hidden">
@@ -477,7 +461,7 @@ export default function ScheduleOverlapChart({
                                             return (
                                                 <div
                                                     key={sIdx}
-                                                    className="absolute top-2 bottom-2 rounded-sm bg-teal-50 text-brand border border-brand shadow-xs flex items-center justify-center px-2 text-xs font-semibold whitespace-nowrap overflow-hidden text-ellipsis z-[5] hover:-translate-y-0.5 transition-transform"
+                                                    className="schedule-member-slot absolute inset-y-0 flex items-center justify-center overflow-hidden text-ellipsis whitespace-nowrap rounded-sm bg-teal-50 px-2 text-xs font-semibold text-brand shadow-xs z-[5]"
                                                     style={{ left: `${left}%`, width: `${width}%` }}
                                                     title={`${displayName}: ${slot.startP.timeStr} - ${slot.endP.timeStr}`}
                                                 >

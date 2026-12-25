@@ -13,7 +13,10 @@ import { getMyGroups, createGroup, joinGroup, connectGroupsSocket } from '../api
 import CreateGroupModal from '../components/CreateGroupModal';
 import JoinGroupModal from '../components/JoinGroupModal';
 import GroupCard from '../components/GroupCard';
+import GroupsFooter from '../components/GroupsFooter';
+import DestinationGallery from '../components/DestinationGallery';
 import travelHero from '../assets/thumbnail.avif';
+import useDebounce from '../hooks/useDebounce';
 
 export default function GroupsPage({ user }) {
     const navigate = useNavigate();
@@ -31,7 +34,8 @@ export default function GroupsPage({ user }) {
 
     // Copy code state
     const [copiedGroupId, setCopiedGroupId] = useState(null);
-    const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
+    const debouncedSearchQuery = useDebounce(searchQuery, 250);
+    const normalizedSearchQuery = debouncedSearchQuery.trim().toLocaleLowerCase();
     const filteredGroups = groups.filter((group) =>
         `${group.name || ''} ${group.groupId || ''}`.toLocaleLowerCase().includes(normalizedSearchQuery)
     );
@@ -106,9 +110,9 @@ export default function GroupsPage({ user }) {
     }
 
     return (
-        <div className="flex w-full min-h-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto pb-6 sm:gap-9">
+        <div className="flex w-full min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-6">
             {/* Page Header */}
-            <div className="relative isolate flex min-h-[460px] w-full shrink-0 flex-col justify-center overflow-hidden bg-slate-950 sm:min-h-[480px]">
+            <div id="groups-home" className="relative isolate flex min-h-[460px] w-full shrink-0 flex-col justify-center overflow-hidden bg-slate-950 sm:min-h-[480px]">
                 <img
                     src={travelHero}
                     alt=""
@@ -139,53 +143,58 @@ export default function GroupsPage({ user }) {
                 </div>
             </div>
 
-            <div className="mx-auto w-full max-w-[1216px] px-4 sm:px-6 xl:px-8">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <label className="relative block w-full sm:max-w-sm">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                        <input
-                            type="search"
-                            value={searchQuery}
-                            onChange={(event) => setSearchQuery(event.target.value)}
-                            placeholder="Tìm theo tên hoặc mã nhóm"
-                            aria-label="Tìm nhóm theo tên hoặc mã"
-                            className="min-h-11 w-full rounded-sm border border-slate-300 bg-slate-100 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/20"
-                        />
-                    </label>
+            <div id="group-actions-section" className="sticky top-0 z-30 w-full shrink-0 bg-[#F6E7D2] shadow-sm">
+                <div className="mx-auto w-full max-w-[1216px] px-4 py-4 sm:px-6 sm:py-5 xl:px-8">
+                    <div id="group-actions" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <label className="relative block w-full sm:max-w-sm">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(event) => setSearchQuery(event.target.value)}
+                                placeholder="Tìm theo tên hoặc mã nhóm"
+                                aria-label="Tìm nhóm theo tên hoặc mã"
+                                className="min-h-11 w-full rounded-sm border border-slate-300 bg-slate-100 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/20"
+                            />
+                        </label>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <button
-                            type="button"
-                            onClick={loadGroups}
-                            disabled={loadingGroups}
-                            aria-label="Làm mới danh sách nhóm"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                            title="Tải lại danh sách nhóm"
-                        >
-                            <RefreshCw className={`h-4 w-4 ${loadingGroups ? 'animate-spin-custom' : ''}`} />
-                            <span className="hidden sm:inline">Làm mới</span>
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <button
+                                type="button"
+                                onClick={loadGroups}
+                                disabled={loadingGroups}
+                                aria-label="Làm mới danh sách nhóm"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                                title="Tải lại danh sách nhóm"
+                            >
+                                <RefreshCw className={`h-4 w-4 ${loadingGroups ? 'animate-spin-custom' : ''}`} />
+                                <span className="hidden sm:inline">Làm mới</span>
+                            </button>
 
-                        <button
-                            type="button"
-                            onClick={() => setIsCreateOpen(true)}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors"
-                        >
-                            <Plus className="h-4 w-4" />
-                            <span>Tạo nhóm</span>
-                        </button>
+                            <button
+                                type="button"
+                                onClick={() => setIsCreateOpen(true)}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors"
+                            >
+                                <Plus className="h-4 w-4" />
+                                <span>Tạo nhóm</span>
+                            </button>
 
-                        <button
-                            type="button"
-                            onClick={() => setIsJoinOpen(true)}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors"
-                        >
-                            <LogIn className="h-4 w-4" />
-                            <span>Nhập mã nhóm</span>
-                        </button>
+                            <button
+                                type="button"
+                                onClick={() => setIsJoinOpen(true)}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors"
+                            >
+                                <LogIn className="h-4 w-4" />
+                                <span>Nhập mã nhóm</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
-            <div className="mt-7 sm:mt-9">
+            </div>
+
+            <div className="mx-auto w-full max-w-[1216px] px-4 sm:px-6 xl:px-8">
+            <div id="group-list" aria-busy={searchQuery.trim() !== debouncedSearchQuery.trim()}>
             {/* Danh sách các nhóm */}
             {loadingGroups ? (
                 <div className="rounded-sm border border-slate-200 bg-white py-16 text-center text-sm text-slate-500">
@@ -223,7 +232,7 @@ export default function GroupsPage({ user }) {
                     </div>
                 </div>
             ) : filteredGroups.length === 0 ? (
-                <div className="border border-slate-200 bg-white px-6 py-12 text-center">
+                <div className="search-results-panel flex flex-col items-center justify-center border-y border-slate-200 bg-white px-6 text-center">
                     <Search className="mx-auto mb-3 h-6 w-6 text-slate-400" aria-hidden="true" />
                     <p className="text-sm text-slate-600">Không tìm thấy nhóm phù hợp.</p>
                     <button
@@ -235,18 +244,20 @@ export default function GroupsPage({ user }) {
                     </button>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {filteredGroups.map((group) => {
-                        return (
-                            <GroupCard
-                                key={group.groupId}
-                                group={group}
-                                isOwner={group.ownerId === userId}
-                                copiedGroupId={copiedGroupId}
-                                onCopyCode={handleCopyCode}
-                            />
-                        );
-                    })}
+                <div className="search-results-panel border-y border-slate-200 bg-white">
+                    <div className="mx-auto w-full max-w-[1216px] px-4 py-2 sm:px-6 sm:py-3 xl:px-8">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                            {filteredGroups.map((group) => (
+                                <GroupCard
+                                    key={group.groupId}
+                                    group={group}
+                                    isOwner={group.ownerId === userId}
+                                    copiedGroupId={copiedGroupId}
+                                    onCopyCode={handleCopyCode}
+                                />
+                            ))}
+                        </div>
+                    </div>
                 </div>
             )}
 
@@ -267,6 +278,11 @@ export default function GroupsPage({ user }) {
             />
             </div>
             </div>
+            <DestinationGallery />
+            <GroupsFooter
+                onCreateGroup={() => setIsCreateOpen(true)}
+                onJoinGroup={() => setIsJoinOpen(true)}
+            />
         </div>
     );
 }
